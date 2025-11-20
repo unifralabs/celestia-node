@@ -39,6 +39,13 @@ func (s *Service) WithMetrics() error {
 	}
 
 	callback := func(_ context.Context, observer metric.Observer) error {
+		// checkpoint might not be loaded yet if Start() hasn't been called
+		s.checkpointMu.Lock()
+		defer s.checkpointMu.Unlock()
+		
+		if s.checkpoint == nil {
+			return nil
+		}
 		observer.ObserveInt64(lastPruned, int64(s.checkpoint.LastPrunedHeight))
 		observer.ObserveInt64(failedPrunes, int64(len(s.checkpoint.FailedHeaders)))
 		return nil
